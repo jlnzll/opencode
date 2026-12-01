@@ -518,6 +518,28 @@ const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME
         }),
       ],
     }),
+    Spec.make("project", {
+      description: "Manage projects",
+      globalFlags: ServerFlags,
+      commands: [
+        Spec.make("list", {
+          description: "List projects, most recently active first",
+          params: {
+            format: Flag.Literals("format", ["table", "json"]).pipe(
+              Flag.withDescription("Output format"),
+              Flag.withDefault("table"),
+            ),
+          },
+        }),
+        Spec.make("remove", {
+          description: "Delete a project and its sessions from OpenCode; files in its directory are kept",
+          aliases: ["rm"],
+          params: {
+            project: Argument.String("project").pipe(Argument.withDescription("Project ID or directory")),
+          },
+        }),
+      ],
+    }),
     Spec.make("service", {
       description: "Manage the background server",
       commands: [

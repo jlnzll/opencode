@@ -99,6 +99,10 @@ const Handlers = Runtime.handlers(Commands, {
     export: () => import("./commands/handlers/session/export"),
     import: () => import("./commands/handlers/session/import"),
   },
+  project: {
+    list: () => import("./commands/handlers/project/list"),
+    remove: () => import("./commands/handlers/project/remove"),
+  },
   service: {
     start: () => import("./commands/handlers/service/start"),
     restart: () => import("./commands/handlers/service/restart"),
