@@ -21,6 +21,7 @@ export function ProjectMenuItems(props: {
   onRevealProject: (server: ServerConnection.Any, project: LocalProject) => void
   onClearNotifications: (server: ServerConnection.Any, project: LocalProject) => void
   onHideProject: (server: ServerConnection.Any, project: LocalProject) => void
+  onDeleteProject?: (server: ServerConnection.Any, project: LocalProject) => void
 }) {
   const language = useLanguage()
 
@@ -65,6 +66,13 @@ export function ProjectMenuItems(props: {
       <Menu.Item onSelect={() => props.onHideProject(props.server, props.project)}>
         {language.t("common.close")}
       </Menu.Item>
+      <Show when={!!props.project.id && props.project.id !== "global" && props.onDeleteProject} keyed>
+        {(remove) => (
+          <Menu.Item onSelect={() => remove(props.server, props.project)}>
+            {language.t("project.delete.action")}
+          </Menu.Item>
+        )}
+      </Show>
     </>
   )
 }

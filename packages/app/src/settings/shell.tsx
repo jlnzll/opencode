@@ -397,6 +397,7 @@ function ProjectSettings(props: { server: ServerConnection.Any; project: LocalPr
               server={props.server}
               project={props.project}
               onOpenServer={() => surface.openServers(ServerConnection.key(props.server))}
+              onRemoved={() => surface.back()}
             />
           </SettingsPanel>
           <SettingsPanel value="workspaces">

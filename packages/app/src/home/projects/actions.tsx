@@ -9,6 +9,7 @@ import { ServerConnection } from "@/runtime/server/registry"
 import { isServerUnauthorized } from "@/runtime/server/health-machine"
 import { useGlobal } from "@/runtime/server/runtime"
 import { useSettingsSurface } from "@/settings/surface"
+import { createProjectDelete } from "@/settings/workspaces/project-delete"
 import { errorMessage } from "@/shell/layout/helpers"
 import { showToast } from "@/shell/notifications/toast"
 import type { LocalProject } from "@/shell/state/layout"
@@ -39,6 +40,8 @@ export function createProjectActions() {
   const sessions = createProjectSessionActions()
 
   const revealProject = useRevealProject()
+
+  const removal = createProjectDelete()
 
   function editServer(conn: ServerConnection.Http, onSave?: (saved: ServerConnection.Http) => void) {
     void import("@/servers/connect/dialog").then(({ DialogServer }) => {
@@ -183,6 +186,7 @@ export function createProjectActions() {
     },
     hide: (conn: ServerConnection.Any, project: LocalProject) =>
       global.serverCtx(ServerConnection.key(conn))?.projects.hide(project),
+    remove: (conn: ServerConnection.Any, project: LocalProject) => removal.request(conn, project),
     canReveal: revealProject.available,
     reveal: revealProject.reveal,
   }

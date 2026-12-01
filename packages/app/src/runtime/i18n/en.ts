@@ -1577,6 +1577,18 @@ export const dict = {
   "workspace.delete.confirm": "Delete “{{name}}”?",
   "workspace.delete.location": "Location",
   "workspace.delete.button": "Delete worktree",
+  "project.delete.action": "Delete project…",
+  "project.delete.confirm": "Delete “{{name}}”?",
+  "project.delete.warning":
+    "This permanently deletes the project and its sessions from OpenCode. The files in the folder are kept.",
+  "project.delete.checking": "Counting sessions…",
+  "project.delete.sessions.one": "{{count}} session will be deleted.",
+  "project.delete.sessions.other": "{{count}} sessions will be deleted.",
+  "project.delete.error": "Unable to count the project's sessions.",
+  "project.delete.blocked.open": "This project is open in a tab. Close its tabs before deleting it.",
+  "project.delete.button": "Delete project",
+  "project.delete.failed.title": "Failed to delete project",
+  "project.delete.failed.busy": "A session in this project is still running. Stop it and try again.",
 
   "deepLink.open.title": "Open “{{name}}” as a project?",
   "deepLink.open.description": "A link asked OpenCode to open this folder.",

@@ -107,6 +107,7 @@ export function createHomeProjectsController(home: HomeController, options?: { a
         choose(conn)
       },
       hide: actions.hide,
+      remove: actions.remove,
       canReveal: actions.canReveal,
       reveal: actions.reveal,
     },

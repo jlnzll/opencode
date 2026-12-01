@@ -10,6 +10,7 @@ import type { LocalProject } from "@/shell/state/layout"
 import { fileManagerApp } from "@/home/projects/file-manager"
 import { useRevealProject } from "@/home/projects/reveal"
 import { pathKey } from "@/workspaces/path-key"
+import { createProjectDelete } from "./project-delete"
 
 export const ProjectOptions: Component<{
   server: ServerConnection.Any
@@ -19,6 +20,7 @@ export const ProjectOptions: Component<{
   onEdit?: () => void
   onRename?: () => void
   onAdd?: () => void
+  onRemoved?: () => void
   class?: string
   size?: "small" | "normal" | "large"
 }> = (props) => {
@@ -26,6 +28,7 @@ export const ProjectOptions: Component<{
   const platform = usePlatform()
   const revealProject = useRevealProject()
   const context = useServer().ctx
+  const removal = createProjectDelete({ onRemoved: () => props.onRemoved?.() })
 
   const directories = () => [props.project.worktree, ...(props.project.sandboxes ?? [])]
 
@@ -72,6 +75,13 @@ export const ProjectOptions: Component<{
           <Show when={added()}>
             <Menu.Item disabled={!hasUnread()} onSelect={clearNotifications}>
               {language.t("sidebar.project.clearNotifications")}
+            </Menu.Item>
+            <Menu.Item onSelect={() => context.projects.hide(props.project)}>{language.t("common.close")}</Menu.Item>
+          </Show>
+          <Show when={removal.available(props.project)}>
+            <Menu.Separator />
+            <Menu.Item disabled={removal.busy()} onSelect={() => removal.request(props.server, props.project)}>
+              {language.t("project.delete.action")}
             </Menu.Item>
           </Show>
         </Menu.Content>

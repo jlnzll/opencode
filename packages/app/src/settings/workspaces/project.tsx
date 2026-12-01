@@ -27,6 +27,7 @@ export const SettingsProjectGeneral: Component<{
   project: LocalProject
   server: ServerConnection.Any
   onOpenServer: () => void
+  onRemoved?: () => void
 }> = (props) => {
   const language = useLanguage()
   const model = createEditProjectModel(props)
@@ -59,7 +60,7 @@ export const SettingsProjectGeneral: Component<{
               </Show>
             </div>
           </div>
-          <ProjectOptions server={props.server} project={props.project} size="large" />
+          <ProjectOptions server={props.server} project={props.project} size="large" onRemoved={props.onRemoved} />
         </div>
       </div>
 
