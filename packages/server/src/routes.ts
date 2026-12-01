@@ -16,6 +16,8 @@ import { BrowserTunnelGateway } from "@opencode/core/experimental/browser-tunnel
 import { PtyTicket } from "@opencode/core/pty/ticket"
 import { PersistentPty } from "@opencode/core/persistent-pty"
 import { Project } from "@opencode/core/project"
+import { DirectoryMode } from "@opencode/core/project/directory-mode"
+import { ProjectMigrate } from "@opencode/core/project/migrate"
 import { ProjectRemove } from "@opencode/core/project/remove"
 import { BlobStore } from "@opencode/core/blob-store"
 import { VideoGeneration } from "@opencode/core/video-generation"
@@ -91,6 +93,8 @@ const applicationServiceNodes = [
   Worktree.node,
   Session.node,
   ProjectRemove.node,
+  DirectoryMode.node,
+  ProjectMigrate.node,
   Instance.node,
   SessionTransfer.node,
   InstructionEntry.node,
@@ -242,6 +246,8 @@ function makeRoutes(
             PluginUpdate.Service,
             Project.Service,
             ProjectRemove.Service,
+            DirectoryMode.Service,
+            ProjectMigrate.Service,
             WellKnown.Service,
           )(context),
         ),

@@ -8724,6 +8724,167 @@
         "summary": "Delete project"
       }
     },
+    "/api/experimental/project/mode": {
+      "get": {
+        "tags": ["project"],
+        "operationId": "experimental.project.mode",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Project.ModeInfo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project.ModeInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Experimental: may change without compatibility guarantees. Return how directories find their project.",
+        "summary": "Get project mode"
+      },
+      "put": {
+        "tags": ["project"],
+        "operationId": "experimental.project.setMode",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Project.ModeInfo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project.ModeInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ConflictError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Experimental: may change without compatibility guarantees. Write the project mode to the global configuration. Sessions keep their project until they are migrated. Fails with a conflict while a session is running or while the environment sets the mode.",
+        "summary": "Set project mode",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "mode": {
+                    "$ref": "#/components/schemas/Project.Mode_1"
+                  }
+                },
+                "required": ["mode"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/experimental/project/migrate": {
+      "post": {
+        "tags": ["project"],
+        "operationId": "experimental.project.migrate",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Project.MigrateResult",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project.MigrateResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ConflictError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Experimental: may change without compatibility guarantees. Give every session the project its directory resolves to under the current project mode. Fails with a conflict while a session is running.",
+        "summary": "Migrate sessions to the project mode"
+      }
+    },
     "/api/form": {
       "get": {
         "tags": ["form"],
@@ -20074,6 +20235,10 @@
                   }
                 ]
               },
+              "project_mode": {
+                "type": "string",
+                "enum": ["git", "directory"]
+              },
               "policies": {
                 "type": "array",
                 "items": {
@@ -25466,6 +25631,43 @@
           }
         },
         "additionalProperties": false
+      },
+      "Project.MigrateResult": {
+        "type": "object",
+        "properties": {
+          "sessions": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Sessions that moved to another project."
+          }
+        },
+        "required": ["sessions"],
+        "additionalProperties": false
+      },
+      "Project.Mode": {
+        "type": "string",
+        "enum": ["git", "directory"],
+        "description": "How a directory finds its project. git: the repository it belongs to. directory: the directory itself, with the repository only as its version control root."
+      },
+      "Project.ModeInfo": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/Project.Mode"
+          },
+          "source": {
+            "type": "string",
+            "enum": ["env", "config", "default"],
+            "description": "Where the mode comes from. An env mode cannot be changed through the API."
+          }
+        },
+        "required": ["mode", "source"],
+        "additionalProperties": false
+      },
+      "Project.Mode_1": {
+        "type": "string",
+        "enum": ["git", "directory"]
       },
       "Project.Time": {
         "type": "object",

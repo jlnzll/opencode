@@ -185,6 +185,10 @@ import type {
   ProjectUpdateOutput,
   ProjectRemoveInput,
   ProjectRemoveOutput,
+  ExperimentalProjectModeOutput,
+  ExperimentalProjectSetModeInput,
+  ExperimentalProjectSetModeOutput,
+  ExperimentalProjectMigrateOutput,
   FormListInput,
   FormListOutput,
   PermissionRequestListInput,
@@ -1354,6 +1358,24 @@ const adaptGroupProject = (raw: RawClient["server.project"]) => ({
   remove: EndpointProjectRemove(raw),
 })
 
+const EndpointExperimentalProjectMode = (raw: RawClient["server.project"]) => () =>
+  preserveEffect<ExperimentalProjectModeOutput>()(raw["project.mode"]({}).pipe(Effect.mapError(mapClientError)))
+
+const EndpointExperimentalProjectSetMode =
+  (raw: RawClient["server.project"]) => (input: ExperimentalProjectSetModeInput) =>
+    preserveEffect<ExperimentalProjectSetModeOutput>()(
+      raw["project.setMode"]({ payload: { mode: input["mode"] } }).pipe(Effect.mapError(mapClientError)),
+    )
+
+const EndpointExperimentalProjectMigrate = (raw: RawClient["server.project"]) => () =>
+  preserveEffect<ExperimentalProjectMigrateOutput>()(raw["project.migrate"]({}).pipe(Effect.mapError(mapClientError)))
+
+const adaptGroupExperimentalProject = (raw: RawClient["server.project"]) => ({
+  mode: EndpointExperimentalProjectMode(raw),
+  setMode: EndpointExperimentalProjectSetMode(raw),
+  migrate: EndpointExperimentalProjectMigrate(raw),
+})
+
 const EndpointFormList = (raw: RawClient["server.form"]) => (input?: FormListInput) =>
   preserveEffect<FormListOutput>()(
     raw["form.list"]({ query: { location: input?.["location"] } }).pipe(Effect.mapError(mapClientError)),
@@ -2316,6 +2338,7 @@ const adaptClient = (raw: RawClient) => {
       voice: adaptGroupExperimentalVoice(raw["server.voice"]),
       integration: adaptGroupExperimentalIntegration(raw["server.integration"]),
       mcp: adaptGroupExperimentalMcp(raw["server.mcp"]),
+      project: adaptGroupExperimentalProject(raw["server.project"]),
       file: adaptGroupExperimentalFile(raw["server.fs"]),
       migration: adaptGroupExperimentalMigration(raw["server.migration"]),
       usage: adaptGroupExperimentalUsage(raw["server.usage"]),

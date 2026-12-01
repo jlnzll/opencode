@@ -1,4 +1,6 @@
 import { Project } from "@opencode/core/project"
+import { DirectoryMode } from "@opencode/core/project/directory-mode"
+import { ProjectMigrate } from "@opencode/core/project/migrate"
 import { ProjectRemove } from "@opencode/core/project/remove"
 import { Effect } from "effect"
 import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
@@ -44,5 +46,27 @@ export const ProjectHandler = HttpApiBuilder.group(Api, "server.project", (handl
           Effect.as(HttpApiSchema.NoContent.make()),
         ),
       ),
+    )
+    .handle("project.mode", () => DirectoryMode.Service.use((mode) => mode.current))
+    .handle("project.setMode", (ctx) =>
+      ProjectMigrate.Service.use((project) =>
+        project.setMode(ctx.payload.mode).pipe(
+          Effect.catchTags({
+            "ProjectMigrate.BusyError": running,
+            "ProjectMigrate.FixedError": () =>
+              new ConflictError({ message: "OPENCODE_PROJECT_MODE sets the project mode" }),
+          }),
+          Effect.orDie,
+        ),
+      ),
+    )
+    .handle("project.migrate", () =>
+      ProjectMigrate.Service.use((project) =>
+        project.migrate().pipe(Effect.catchTag("ProjectMigrate.BusyError", running)),
+      ),
     ),
 )
+
+function running(error: ProjectMigrate.BusyError) {
+  return new ConflictError({ resource: error.sessionID, message: `A session is running: ${error.sessionID}` })
+}

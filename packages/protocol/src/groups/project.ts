@@ -57,6 +57,45 @@ export const ProjectGroup = HttpApiGroup.make("server.project")
       }),
     ),
   )
+  .add(
+    HttpApiEndpoint.get("project.mode", `/api/experimental/project/mode`, {
+      success: Project.ModeInfo,
+    }).annotateMerge(
+      OpenApi.annotations({
+        identifier: "experimental.project.mode",
+        summary: "Get project mode",
+        description:
+          "Experimental: may change without compatibility guarantees. Return how directories find their project.",
+      }),
+    ),
+  )
+  .add(
+    HttpApiEndpoint.put("project.setMode", `/api/experimental/project/mode`, {
+      payload: Schema.Struct({ mode: Project.Mode }),
+      success: Project.ModeInfo,
+      error: ConflictError,
+    }).annotateMerge(
+      OpenApi.annotations({
+        identifier: "experimental.project.setMode",
+        summary: "Set project mode",
+        description:
+          "Experimental: may change without compatibility guarantees. Write the project mode to the global configuration. Sessions keep their project until they are migrated. Fails with a conflict while a session is running or while the environment sets the mode.",
+      }),
+    ),
+  )
+  .add(
+    HttpApiEndpoint.post("project.migrate", `/api/experimental/project/migrate`, {
+      success: Project.MigrateResult,
+      error: ConflictError,
+    }).annotateMerge(
+      OpenApi.annotations({
+        identifier: "experimental.project.migrate",
+        summary: "Migrate sessions to the project mode",
+        description:
+          "Experimental: may change without compatibility guarantees. Give every session the project its directory resolves to under the current project mode. Fails with a conflict while a session is running.",
+      }),
+    ),
+  )
   .annotateMerge(
     OpenApi.annotations({
       title: "project",

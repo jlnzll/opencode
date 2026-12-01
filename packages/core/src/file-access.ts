@@ -12,6 +12,7 @@ import { Flag } from "./flag.js"
 import { Location } from "./location.js"
 import { Permission } from "./permission.js"
 import { Project } from "./project.js"
+import { DirectoryMode } from "./project/directory-mode.js"
 import { AbsolutePath } from "./schema.js"
 import type { SessionErrors } from "./session/error.js"
 import type { Tool } from "./tool.js"
@@ -260,7 +261,10 @@ const layer = Layer.effect(
       const internal =
         (located.place.environment.id === workingDirectory.environment.id &&
           FSUtil.contains(workingDirectory.absolute, absolute, rules)) ||
-        (worktree !== rules.parse(worktree).root && FSUtil.contains(worktree, absolute, rules))
+        // A directory-mode Project ends at its own directory; the rest of its repository is external.
+        (!DirectoryMode.owns(location.project.id) &&
+          worktree !== rules.parse(worktree).root &&
+          FSUtil.contains(worktree, absolute, rules))
       if (internal) {
         // The resource stays relative to the directory the path was written in; a cwd on another machine cannot name one.
         const base =

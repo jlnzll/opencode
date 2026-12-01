@@ -308,6 +308,10 @@ export type ProjectCommands = { start?: string }
 
 export type ProjectTime = { created: number; updated: number; active: number; archived?: number }
 
+export type ProjectMode = "git" | "directory"
+
+export type ProjectMigrateResult = { sessions: number }
+
 export type PermissionID = string
 
 export type PermissionSource = { type: "tool"; messageID: string; id: string }
@@ -923,6 +927,8 @@ export type Project = {
   time: ProjectTime
   sandboxes: Array<string>
 }
+
+export type ProjectModeInfo = { mode: ProjectMode; source: "env" | "config" | "default" }
 
 export type PermissionRequest = {
   id: PermissionID
@@ -2857,6 +2863,7 @@ export type ConfigEntry =
           image_generate?: boolean | { model?: string | { providerID: string; model: string; variant?: string } }
           subagent_depth?: number
           location_idle_timeout?: string | false
+          project_mode?: "git" | "directory"
           policies?: Array<{
             action:
               | "provider.use"
@@ -4621,6 +4628,14 @@ export type ProjectUpdateOutput = Project
 export type ProjectRemoveInput = { readonly projectID: string }
 
 export type ProjectRemoveOutput = void
+
+export type ExperimentalProjectModeOutput = ProjectModeInfo
+
+export type ExperimentalProjectSetModeInput = { readonly mode: "git" | "directory" }
+
+export type ExperimentalProjectSetModeOutput = ProjectModeInfo
+
+export type ExperimentalProjectMigrateOutput = ProjectMigrateResult
 
 export type FormListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 

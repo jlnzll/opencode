@@ -1935,6 +1935,24 @@ export interface ProjectApi<E = never> {
   readonly remove: ProjectRemoveOperation<E>
 }
 
+export type ExperimentalProjectModeOutput = Project.ModeInfo
+export type ExperimentalProjectModeOperation<E = never> = () => Effect.Effect<ExperimentalProjectModeOutput, E>
+
+export type ExperimentalProjectSetModeInput = { readonly mode: Project.Mode }
+export type ExperimentalProjectSetModeOutput = Project.ModeInfo
+export type ExperimentalProjectSetModeOperation<E = never> = (
+  input: ExperimentalProjectSetModeInput,
+) => Effect.Effect<ExperimentalProjectSetModeOutput, E>
+
+export type ExperimentalProjectMigrateOutput = Project.MigrateResult
+export type ExperimentalProjectMigrateOperation<E = never> = () => Effect.Effect<ExperimentalProjectMigrateOutput, E>
+
+export interface ExperimentalProjectApi<E = never> {
+  readonly mode: ExperimentalProjectModeOperation<E>
+  readonly setMode: ExperimentalProjectSetModeOperation<E>
+  readonly migrate: ExperimentalProjectMigrateOperation<E>
+}
+
 export type FormListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 export type FormListOutput = { readonly location: Location.PublicRef; readonly data: ReadonlyArray<Form.Info> }
 export type FormListOperation<E = never> = (input?: FormListInput) => Effect.Effect<FormListOutput, E>
@@ -3390,6 +3408,7 @@ export interface AppApi<E = never> {
     readonly voice: ExperimentalVoiceApi<E>
     readonly integration: ExperimentalIntegrationApi<E>
     readonly mcp: ExperimentalMcpApi<E>
+    readonly project: ExperimentalProjectApi<E>
     readonly file: ExperimentalFileApi<E>
     readonly migration: ExperimentalMigrationApi<E>
     readonly usage: ExperimentalUsageApi<E>

@@ -17,6 +17,7 @@ import { Hash } from "@opencode/util/hash"
 import { ProjectSchema } from "./project/schema.js"
 import { ProjectTable, upsertProject } from "./project/sql.js"
 import { ProjectIcon } from "./project/icon.js"
+import { DirectoryMode } from "./project/directory-mode.js"
 import { WorktreeTable } from "./worktree/sql.js"
 
 export const ID = ProjectSchema.ID
@@ -142,6 +143,7 @@ const layer = Layer.effect(
     const scope = yield* Scope.Scope
     const host = yield* EnvironmentHost.Service
     const hostLocal = host.available
+    const mode = yield* DirectoryMode.Service
 
     const directoryID = (directory: AbsolutePath) => ID.make(Hash.fast(`directory:${directory}`))
     const announcing = new Set<string>()
@@ -185,7 +187,8 @@ const layer = Layer.effect(
           Effect.forkIn(scope),
         )
       }
-      if (!project.vcs) return project
+      // A directory-mode Project does not own its repository, so it neither claims it nor adopts Sessions for it.
+      if (!project.vcs || DirectoryMode.owns(project.id)) return project
       const directories: Array<{ projectID: ID; directory: AbsolutePath; strategy?: Worktree.StrategyID }> = [
         { projectID: project.id, directory: project.canonical },
       ]
@@ -528,7 +531,25 @@ const layer = Layer.effect(
       )
     })
 
-    return Service.of({ list, update, activate, resolve, sweep })
+    const resolveScoped = Effect.fn("Project.resolveScoped")(function* (input: AbsolutePath, options?: ResolveOptions) {
+      if (!hostLocal || options?.local === false || (yield* mode.current).mode !== "directory")
+        return yield* resolve(input, options)
+      // The repository is still discovered, for its VCS root, but never persisted or announced as the owner.
+      const found = yield* resolve(input, { ...options, persist: false })
+      const project = DirectoryMode.scope(found, AbsolutePath.make(yield* fs.resolve(input)))
+      if (options?.persist === false) return project
+      yield* persist(project)
+      // Worktree operations start from a known directory of the Project.
+      yield* db
+        .insert(WorktreeTable)
+        .values({ project_id: project.id, directory: project.canonical })
+        .onConflictDoNothing()
+        .run()
+        .pipe(Effect.orDie)
+      return project
+    })
+
+    return Service.of({ list, update, activate, resolve: resolveScoped, sweep })
   }),
 )
 
@@ -536,7 +557,7 @@ export function configured(options?: Options) {
   return makeGlobalNode({
     service: Service,
     layer: options?.now ? layer.pipe(Layer.provide(Layer.succeed(Now, options.now))) : layer,
-    deps: [Bus.node, EnvironmentHost.node, Database.node, FSUtil.node, Git.node, AppProcess.node],
+    deps: [Bus.node, EnvironmentHost.node, Database.node, FSUtil.node, Git.node, AppProcess.node, DirectoryMode.node],
   })
 }
 

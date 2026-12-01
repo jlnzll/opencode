@@ -179,6 +179,10 @@ import type {
   ProjectUpdateOutput,
   ProjectRemoveInput,
   ProjectRemoveOutput,
+  ExperimentalProjectModeOutput,
+  ExperimentalProjectSetModeInput,
+  ExperimentalProjectSetModeOutput,
+  ExperimentalProjectMigrateOutput,
   FormListInput,
   FormListOutput,
   PermissionRequestListInput,
@@ -1416,6 +1420,42 @@ export function make(options: ClientOptions) {
               requestOptions,
             ),
         },
+      },
+      project: {
+        mode: (requestOptions?: RequestOptions) =>
+          request<ExperimentalProjectModeOutput>(
+            {
+              method: "GET",
+              path: `/api/experimental/project/mode`,
+              successStatus: 200,
+              declaredStatuses: [400, 401],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        setMode: (input: ExperimentalProjectSetModeInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalProjectSetModeOutput>(
+            {
+              method: "PUT",
+              path: `/api/experimental/project/mode`,
+              body: { mode: input["mode"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 409],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        migrate: (requestOptions?: RequestOptions) =>
+          request<ExperimentalProjectMigrateOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/project/migrate`,
+              successStatus: 200,
+              declaredStatuses: [400, 401, 409],
+              empty: false,
+            },
+            requestOptions,
+          ),
       },
       file: {
         write: (input: ExperimentalFileWriteInput, requestOptions?: RequestOptions) =>

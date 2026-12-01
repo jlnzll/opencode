@@ -58,6 +58,25 @@ export const UpdateInput = Schema.Struct({
 }).annotate({ identifier: "Project.UpdateInput" })
 export interface UpdateInput extends Schema.Schema.Type<typeof UpdateInput> {}
 
+export const Mode = Schema.Literals(["git", "directory"]).annotate({ identifier: "Project.Mode" })
+export type Mode = typeof Mode.Type
+
+export const ModeInfo = Schema.Struct({
+  mode: Mode.annotate({
+    description:
+      "How a directory finds its project. git: the repository it belongs to. directory: the directory itself, with the repository only as its version control root.",
+  }),
+  source: Schema.Literals(["env", "config", "default"]).annotate({
+    description: "Where the mode comes from. An env mode cannot be changed through the API.",
+  }),
+}).annotate({ identifier: "Project.ModeInfo" })
+export interface ModeInfo extends Schema.Schema.Type<typeof ModeInfo> {}
+
+export const MigrateResult = Schema.Struct({
+  sessions: NonNegativeInt.annotate({ description: "Sessions that moved to another project." }),
+}).annotate({ identifier: "Project.MigrateResult" })
+export interface MigrateResult extends Schema.Schema.Type<typeof MigrateResult> {}
+
 const Updated = ephemeral({ type: "project.updated", schema: Info.fields })
 const Removed = ephemeral({ type: "project.removed", schema: { projectID: ID } })
 export const Event = { Updated, Removed, Definitions: inventory(Updated, Removed) }
