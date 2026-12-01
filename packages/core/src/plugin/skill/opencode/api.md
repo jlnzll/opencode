@@ -67,6 +67,7 @@ Call any endpoint below from Code Mode with `fetch("opencode:///api/...")`. Each
 
 - GET /api/project: List projects
 - PATCH /api/project/{projectID}: Update project
+- DELETE /api/project/{projectID}: Delete project
 
 ## api/provider.md
 

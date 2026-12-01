@@ -911,6 +911,15 @@ export function createData(config: CreateDataInput) {
       case "project.updated":
         setStore("project", "info", event.data.id, reconcile(event.data))
         return
+      case "project.removed":
+        setStore(
+          "project",
+          produce((draft) => {
+            delete draft.info[event.data.projectID]
+            delete draft.permission[event.data.projectID]
+          }),
+        )
+        return
       case "session.created":
         clearDeleted(event.data.sessionID)
         sessionOutbox.delete(event.data.sessionID)

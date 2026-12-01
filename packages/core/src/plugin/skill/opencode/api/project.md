@@ -21,6 +21,12 @@ Body:
 
 Returns: `Project`
 
+## DELETE /api/project/{projectID}
+
+Delete a project with every session in it. Files in its directories are kept. Fails with a conflict while one of its sessions is running.
+
+Returns: nothing
+
 ## Types
 
 - `Project`: `{ id: string; canonical: string; vcs?: string; name?: string; icon?: Project.Icon; commands?: Project.Commands; time: Project.Time; sandboxes: string[] }`

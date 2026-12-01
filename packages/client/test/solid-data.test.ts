@@ -809,6 +809,18 @@ test("updates authoritative cached project metadata from live events", async () 
     expect(setup.data.project.get(original.id)?.name).toBeUndefined()
     expect(setup.data.project.get(unrelated.id)).toEqual(unrelated)
     expect(requests).toBe(1)
+
+    const removed: OpenCodeEvent = {
+      id: "evt_project_removed",
+      created: 4,
+      type: "project.removed",
+      data: { projectID: original.id },
+    }
+    listeners.forEach((listener) => listener({ name: removed.type, details: removed }))
+
+    expect(setup.data.project.get(original.id)).toBeUndefined()
+    expect(setup.data.project.list().map((project) => project.id)).toEqual([unrelated.id])
+    expect(requests).toBe(1)
   } finally {
     setup.dispose()
   }
