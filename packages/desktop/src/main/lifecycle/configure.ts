@@ -8,6 +8,7 @@ import { debugBuild, memoryLogInterval } from "@opencode/gui-plugins/debug/optio
 import { APP_ID, APP_NAME, APP_USER_MODEL_ID, CHANNEL } from "../constants"
 import { debuggingSwitches } from "../diagnostics/options"
 import { applySmoothScrolling } from "../native/smooth-scrolling"
+import { isolateFork } from "./fork"
 
 const testOnboarding = process.env.OPENCODE_TEST_ONBOARDING === "1"
 
@@ -22,6 +23,7 @@ export function configureApplication() {
   } catch {}
 
   process.env.OPENCODE_DISABLE_EMBEDDED_WEB_UI = "true"
+  isolateFork()
 
   app.setName(APP_NAME)
   app.setAppUserModelId(APP_USER_MODEL_ID)
