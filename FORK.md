@@ -5,18 +5,18 @@ Dieser Fork von [anomalyco/opencode](https://github.com/anomalyco/opencode) erg�
 1. **Projekt löschen:** Projekte lassen sich samt Sessions aus OpenCode entfernen (App, CLI, API).
 2. **Verzeichnis-Modus (opt-in):** Jedes geöffnete Verzeichnis ist ein eigenes Projekt. Das Git-Repo darüber bleibt nur der VCS-Root.
 
-Der Standard ist unverändert der Modus `git`.
+Im Core bleibt der Standard der Modus `git`. Der gepackte Fork-Build startet dagegen im Modus `directory` (siehe „Einschalten“).
 
 ## Was geändert ist
 
 Der Patch-Stack liegt auf `upstream/dev` und besteht aus drei Teilen. Die ersten beiden sind so geschnitten, dass sie upstream eingereicht werden können.
 
-| Teil              | Commits                                                                                                                                                                                      | Für upstream gedacht |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| Projekt löschen   | `feat(core): delete projects`, `feat(app): delete projects from Settings and Home`, `feat(cli): add project list and project remove`                                                         | ja                   |
-| Verzeichnis-Modus | `feat(core): add an opt-in directory project mode`, `feat(core): keep directory projects apart …`, `feat(app): switch the project mode …`, `feat(cli): add project mode and project migrate` | ja, als Opt-in       |
-| Windows-Fix       | `fix(core): retry moving new git storage into place on Windows`                                                                                                                              | ja, unabhängig       |
-| Nur Fork          | `chore(desktop): run fork builds beside an installed OpenCode`, `script/fork/`, `.github/workflows/fork-sync.yml`, diese Datei                                                               | nein                 |
+| Teil              | Commits                                                                                                                                                                                            | Für upstream gedacht |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| Projekt löschen   | `feat(core): delete projects`, `feat(app): delete projects from Settings and Home`, `feat(cli): add project list and project remove`                                                               | ja                   |
+| Verzeichnis-Modus | `feat(core): add an opt-in directory project mode`, `feat(core): keep directory projects apart …`, `feat(app): switch the project mode …`, `feat(cli): add project mode and project migrate`       | ja, als Opt-in       |
+| Windows-Fix       | `fix(core): retry moving new git storage into place on Windows`                                                                                                                                    | ja, unabhängig       |
+| Nur Fork          | `chore(desktop): run fork builds beside an installed OpenCode`, `feat(desktop): default fork builds to the directory project mode`, `script/fork/`, `.github/workflows/fork-sync.yml`, diese Datei | nein                 |
 
 ### Neue Dateien (die eigentliche Logik)
 
@@ -57,6 +57,8 @@ Generiert und nie von Hand zu ändern: `packages/client/src/*/generated/**`, `pa
 - Oder in der globalen Config: `{ "experimental": { "project_mode": "directory" } }`.
 - Oder per Umgebungsvariable `OPENCODE_PROJECT_MODE=directory`. Sie gewinnt gegen die Config; die App zeigt die Einstellung dann gesperrt an.
 - Oder per CLI: `opencode project mode directory`.
+
+Der gepackte Fork-Build braucht das nicht: `packages/desktop/src/main/lifecycle/fork.ts` setzt `OPENCODE_PROJECT_MODE_DEFAULT=directory` für den Hintergrunddienst, den die App startet. Das ist nur die Vorgabe, solange weder Config noch `OPENCODE_PROJECT_MODE` einen Modus nennen; die Einstellung bleibt umschaltbar, und ein Wechsel steht danach in der Config. Ein von Hand gestartetes CLI (`opencode-cli serve`) erbt die Variable nicht und bleibt bei `git`.
 
 Der Schlüssel heißt `experimental.project_mode` statt `project.mode`, weil die Repo-Regeln neue Schalter unter `experimental` verlangen. Er wird nur aus der globalen Config gelesen: Eine Projekt-Config kann nicht bestimmen, zu welchem Projekt sie gehört.
 
@@ -127,6 +129,15 @@ Einstellungen übernehmen (liest das installierte OpenCode nur):
 ```
 
 Vorhandenes im Fork wird nur mit `-Force` überschrieben. Die Datenbank wird per `VACUUM INTO` kopiert, weil eine Dateikopie den WAL-Teil verlieren würde.
+
+Nur die Provider-Logins übernehmen, ohne die Fork-Datenbank zu ersetzen (beide Apps müssen laufen):
+
+```powershell
+bun script/fork/import-credentials.ts          # zeigt, was kopiert würde
+bun script/fork/import-credentials.ts --write  # kopiert
+```
+
+Das Skript kopiert nur Logins für Anbieter, für die der Fork noch keinen hat, und gibt nie einen Schlüssel aus. Die Anbieter selbst (Name, URL, Modelle) stehen in `opencode.json` und kommen mit `import-settings.ps1`.
 
 ## Lokal bauen und installieren (Windows)
 
