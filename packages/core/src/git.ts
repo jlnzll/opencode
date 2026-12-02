@@ -457,7 +457,15 @@ const layer = Layer.effect(
       const temporaryDirectory = AbsolutePath.make(`${input.gitDirectory}.init-${uniqueSuffix()}`)
       yield* Effect.gen(function* () {
         yield* initRepository({ ...input, directory: temporaryDirectory })
-        const renamed = yield* fs.rename(temporaryDirectory, input.gitDirectory).pipe(Effect.exit)
+        const renamed = yield* fs.rename(temporaryDirectory, input.gitDirectory).pipe(
+          // Windows refuses to move a directory while a scanner or indexer still holds one of its new files open.
+          Effect.retry({
+            times: 5,
+            schedule: Schedule.spaced("50 millis"),
+            while: (error) => error.reason._tag === "PermissionDenied",
+          }),
+          Effect.exit,
+        )
         if (Exit.isSuccess(renamed) || (yield* fs.existsSafe(path.join(input.gitDirectory, "HEAD")))) return
         return yield* new OperationError({
           operation: "create",
