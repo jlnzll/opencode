@@ -51,6 +51,12 @@ export const Override = Context.Reference<string | undefined>("@opencode/Directo
   defaultValue: () => process.env.OPENCODE_PROJECT_MODE,
 })
 
+// FORK: `OPENCODE_PROJECT_MODE_DEFAULT`, the mode while neither the environment nor the config sets one. Unlike
+// `OPENCODE_PROJECT_MODE` it leaves the setting changeable.
+export const Fallback = Context.Reference<string | undefined>("@opencode/DirectoryMode/Fallback", {
+  defaultValue: () => process.env.OPENCODE_PROJECT_MODE_DEFAULT,
+})
+
 export interface Interface {
   readonly current: Effect.Effect<Project.ModeInfo>
   /** Writes `experimental.project_mode` to the global config. Has no effect on `current` while the environment sets a mode. */
@@ -72,6 +78,7 @@ const layer = Layer.effect(
     const fs = yield* FSUtil.Service
     const global = yield* Global.Service
     const override = decode(yield* Override)
+    const fallback = Option.getOrElse(decode(yield* Fallback), () => "git" as const)
     const files = names.map((name) => path.join(global.config, name))
 
     // The mode decides which Project a directory is, so a project's own config cannot set it: only the global
@@ -91,7 +98,7 @@ const layer = Layer.effect(
       current: Effect.gen(function* () {
         if (Option.isSome(override)) return { mode: override.value, source: "env" as const }
         const mode = yield* configured
-        return mode ? { mode, source: "config" as const } : { mode: "git" as const, source: "default" as const }
+        return mode ? { mode, source: "config" as const } : { mode: fallback, source: "default" as const }
       }),
       set: Effect.fn("DirectoryMode.set")(function* (mode) {
         const file = (yield* Effect.filter(files, fs.isFile)).at(-1) ?? files[1]
@@ -113,10 +120,11 @@ const layer = Layer.effect(
   }),
 )
 
-export function configured(options?: { readonly mode?: Project.Mode }) {
+export function configured(options?: { readonly mode?: Project.Mode; readonly fallback?: Project.Mode }) {
+  const base = options?.fallback ? layer.pipe(Layer.provide(Layer.succeed(Fallback, options.fallback))) : layer
   return makeGlobalNode({
     service: Service,
-    layer: options?.mode ? layer.pipe(Layer.provide(Layer.succeed(Override, options.mode))) : layer,
+    layer: options?.mode ? base.pipe(Layer.provide(Layer.succeed(Override, options.mode))) : base,
     deps: [FSUtil.node, Global.node],
   })
 }

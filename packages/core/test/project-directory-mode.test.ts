@@ -46,7 +46,7 @@ const projects = (mode?: DirectoryMode.Mode) =>
     ]),
   )
 
-const sessions = (mode?: DirectoryMode.Mode) =>
+const sessions = (mode?: DirectoryMode.Mode, fallback?: DirectoryMode.Mode) =>
   testEffect(
     AppNodeBuilder.build(
       LayerNode.group([
@@ -66,7 +66,7 @@ const sessions = (mode?: DirectoryMode.Mode) =>
         Global.node.replace(tempGlobalLayer),
         SessionExecution.node.replace(SessionExecution.noopLayer),
         offlineModels,
-        ...(mode ? [DirectoryMode.node.replace(DirectoryMode.configured({ mode }))] : []),
+        ...(mode || fallback ? [DirectoryMode.node.replace(DirectoryMode.configured({ mode, fallback }))] : []),
       ],
     ),
   )
@@ -235,6 +235,17 @@ describe("DirectoryMode.Service", () => {
       const written = yield* Effect.promise(() => Bun.file(file).text())
       expect(written).toContain("// kept")
       expect(written).toContain('"project_mode": "directory"')
+    }),
+  )
+
+  sessions(undefined, "directory").live("starts in the build's default mode and lets the config change it", () =>
+    Effect.gen(function* () {
+      const mode = yield* DirectoryMode.Service
+      expect(yield* mode.current).toEqual({ mode: "directory", source: "default" })
+
+      yield* mode.set("git")
+
+      expect(yield* mode.current).toEqual({ mode: "git", source: "config" })
     }),
   )
 
