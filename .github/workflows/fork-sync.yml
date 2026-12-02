@@ -24,28 +24,36 @@ concurrency:
   group: fork-sync
   cancel-in-progress: false
 
+env:
+  GH_TOKEN: ${{ github.token }}
+  # With an `upstream` remote in the checkout, gh would otherwise pick upstream's repository for releases and issues.
+  GH_REPO: ${{ github.repository }}
+
 jobs:
-  sync:
+  # Finds the upstream commit, proves the patches rebase onto it and typechecks the result. Like upstream's own CI
+  # this runs on Linux: on a hosted Windows runner no later step could start a process once the typecheck had run.
+  check:
     # Upstream runs none of this; the patches only exist in a fork.
     if: github.repository != 'anomalyco/opencode'
-    runs-on: windows-2025
-    timeout-minutes: 90
-    defaults:
-      run:
-        shell: bash
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
     env:
-      GH_TOKEN: ${{ github.token }}
       INPUT_REF: ${{ inputs.ref }}
       INPUT_FORCE: ${{ inputs.force }}
-      # Only with this secret can the rebased branch be pushed: the default token may not push upstream's workflow changes.
-      HAS_SYNC_TOKEN: ${{ secrets.FORK_SYNC_TOKEN != '' }}
+    outputs:
+      target: ${{ steps.target.outputs.target }}
+      base: ${{ steps.target.outputs.base }}
+      onto: ${{ steps.target.outputs.onto }}
+      name: ${{ steps.target.outputs.name }}
+      version: ${{ steps.target.outputs.version }}
+      skip: ${{ steps.target.outputs.skip }}
+      current: ${{ steps.target.outputs.current }}
+      conflict: ${{ steps.rebase.outputs.conflict }}
     steps:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           fetch-depth: 0
-          # Pushing the rebased branch needs a token that may change workflow files, which upstream often does.
-          token: ${{ secrets.FORK_SYNC_TOKEN || github.token }}
 
       - name: Find the upstream target
         id: target
@@ -87,9 +95,9 @@ jobs:
         if: steps.target.outputs.skip != 'true' && steps.target.outputs.current != 'true'
         run: |
           if ! git rebase --onto "${{ steps.target.outputs.target }}" "${{ steps.target.outputs.base }}"; then
-            git status --short > conflicts.txt
+            git status --short
             git rebase --abort
-            echo "failed=rebase" >> "$GITHUB_OUTPUT"
+            echo "conflict=true" >> "$GITHUB_OUTPUT"
             exit 1
           fi
 
@@ -99,11 +107,42 @@ jobs:
 
       - name: Typecheck
         if: steps.target.outputs.skip != 'true'
-        run: bun run typecheck
+        run: bun run typecheck:tsc
+
+  build:
+    needs: check
+    if: needs.check.outputs.skip != 'true'
+    runs-on: windows-2025
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      # Only with this secret can the rebased branch be pushed: the default token may not push upstream's workflow changes.
+      HAS_SYNC_TOKEN: ${{ secrets.FORK_SYNC_TOKEN != '' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+          # Pushing the rebased branch needs a token that may change workflow files, which upstream often does.
+          token: ${{ secrets.FORK_SYNC_TOKEN || github.token }}
+
+      # The same rebase the check job proved, repeated because the two jobs share no working tree.
+      - name: Rebase the patches
+        if: needs.check.outputs.current != 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/anomalyco/opencode.git
+          git fetch --no-tags upstream dev "+refs/tags/v*:refs/tags/v*"
+          git rebase --onto "${{ needs.check.outputs.target }}" "${{ needs.check.outputs.base }}"
+
+      - name: Setup Bun
+        uses: ./.github/actions/setup-bun
 
       # The suites that cover the patches and the packages they touch. Upstream's own CI covers the rest.
       - name: Test
-        if: steps.target.outputs.skip != 'true'
         run: |
           (cd packages/schema && bun run test)
           (cd packages/protocol && bun run test)
@@ -113,57 +152,55 @@ jobs:
           (cd packages/app && bun test --conditions=browser --isolate --preload ../ui/test/solid-jsx.ts --preload ./happydom.ts ./src/settings/workspaces)
 
       - name: Build
-        if: steps.target.outputs.skip != 'true'
         shell: pwsh
         env:
-          OPENCODE_VERSION: ${{ steps.target.outputs.version }}
+          OPENCODE_VERSION: ${{ needs.check.outputs.version }}
         run: ./script/fork/build.ps1 -Installer
 
       - name: Push the rebased branch
-        if: steps.target.outputs.skip != 'true' && steps.target.outputs.current != 'true' && env.HAS_SYNC_TOKEN == 'true'
+        if: needs.check.outputs.current != 'true' && env.HAS_SYNC_TOKEN == 'true'
         run: git push --force-with-lease origin "HEAD:${{ github.ref_name }}"
 
       - name: Publish the release
-        if: steps.target.outputs.skip != 'true'
         run: |
           cp packages/cli/dist/cli-windows-x64-baseline/bin/opencode.exe dist/desktop/opencode-cli-win-x64.exe
           {
-            echo "Fork build ${{ steps.target.outputs.version }}"
+            echo "Fork build ${{ needs.check.outputs.version }}"
             echo
-            echo "Upstream commit: ${{ steps.target.outputs.onto }}"
+            echo "Upstream commit: ${{ needs.check.outputs.onto }}"
             echo
             echo "Patches:"
-            git log --format='- %s' "${{ steps.target.outputs.onto }}..HEAD"
+            git log --format='- %s' "${{ needs.check.outputs.onto }}..HEAD"
             echo
             echo "The installer is not signed, so Windows SmartScreen asks before running it."
           } > notes.md
           # The tag points at the pushed branch. Without FORK_SYNC_TOKEN that is the branch before this run's rebase.
-          gh release delete "${{ steps.target.outputs.name }}" --yes --cleanup-tag >/dev/null 2>&1 || true
-          gh release create "${{ steps.target.outputs.name }}" \
+          gh release delete "${{ needs.check.outputs.name }}" --yes --cleanup-tag >/dev/null 2>&1 || true
+          gh release create "${{ needs.check.outputs.name }}" \
             --target "${{ github.ref_name }}" \
-            --title "${{ steps.target.outputs.name }} (${{ steps.target.outputs.version }})" \
+            --title "${{ needs.check.outputs.name }} (${{ needs.check.outputs.version }})" \
             --notes-file notes.md \
             dist/desktop/opencode-desktop-win-x64.exe \
             dist/desktop/opencode-cli-win-x64.exe
 
+  # A job of its own, so the issue is still opened when the runner of a failed job could not run another step.
+  report:
+    needs: [check, build]
+    if: failure() && github.repository != 'anomalyco/opencode'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
       - name: Open an issue
-        if: failure()
         run: |
           {
-            echo "The fork sync stopped at: ${{ steps.rebase.outputs.failed == 'rebase' && 'rebase conflict' || 'typecheck, tests or build' }}"
+            echo "The fork sync stopped at: ${{ needs.check.outputs.conflict == 'true' && 'rebase conflict' || needs.check.result == 'failure' && 'typecheck' || 'tests, build or release' }}"
             echo
-            echo "Upstream commit: ${{ steps.target.outputs.target }}"
+            echo "Upstream commit: ${{ needs.check.outputs.target }}"
             echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-            if [ -f conflicts.txt ]; then
-              echo
-              echo '```'
-              cat conflicts.txt
-              echo '```'
-            fi
             echo
-            echo "Nothing was pushed or published. See FORK.md for how to rebase by hand."
+            echo "A release is published only when every step passes. See FORK.md for how to rebase by hand."
           } > issue.md
-          title="fork-sync failed for ${{ steps.target.outputs.name }}"
+          title="fork-sync failed for ${{ needs.check.outputs.name || 'an unknown target' }}"
           if [ -z "$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number')" ]; then
             gh issue create --title "$title" --body-file issue.md
           fi

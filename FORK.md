@@ -162,13 +162,14 @@ Updates kommen deshalb als neuer Installer aus den Releases des Forks und werden
 
 `.github/workflows/fork-sync.yml` läuft täglich und auf Knopfdruck:
 
-1. Holt `upstream/dev` und die Release-Tags.
-2. Nimmt als Ziel den Commit, aus dem das neueste Upstream-Release geschnitten wurde (oder den per Eingabe `ref` genannten).
-3. Rebased den Patch-Stack darauf. Bei einem Konflikt: Abbruch und ein Issue im Fork.
-4. Typecheck und die Tests der Patches. Bei einem Fehler: Abbruch und ein Issue.
-5. Baut CLI, App und Installer und legt ein Release `fork-vX.Y.Z` mit Installer und CLI an.
+1. Job `check` (Linux): holt `upstream/dev` und die Release-Tags und nimmt als Ziel den Commit, aus dem das neueste Upstream-Release geschnitten wurde (oder den per Eingabe `ref` genannten).
+2. Rebased den Patch-Stack darauf und prüft die Typen mit `bun run typecheck:tsc`, wie upstreams eigene CI.
+3. Job `build` (Windows): wiederholt den Rebase, lässt die Tests der Patches laufen, baut CLI, App und Installer und legt ein Release `fork-vX.Y.Z` mit Installer und CLI an.
+4. Job `report`: legt ein Issue im Fork an, wenn einer der beiden Jobs scheitert.
 
 Der Workflow löst nie selbst einen Konflikt und veröffentlicht nichts, wenn ein Schritt scheitert.
+
+Der Typecheck läuft bewusst nicht auf dem Windows-Runner: Im ersten Lauf (2026-12-02) ließ sich dort nach `bun run typecheck` kein Prozess mehr starten (Exit-Code `-1073741502`, also `0xC0000142`), auch nicht für das Issue. Die Ursache ist nicht geklärt.
 
 Einmalig im Fork einzurichten:
 
@@ -177,7 +178,7 @@ Einmalig im Fork einzurichten:
 - Upstreams eigene Workflows im Fork deaktivieren; sie erwarten Runner und Zugänge, die der Fork nicht hat.
 - Optional ein Secret `FORK_SYNC_TOKEN` (Token mit `repo` und `workflow`): Nur damit kann der Workflow den rebasten Branch zurückschreiben, weil upstream regelmäßig Workflow-Dateien ändert. Ohne das Secret baut und veröffentlicht er trotzdem, der Branch im Fork bleibt aber auf dem alten Stand.
 
-Der Workflow ist bisher nicht gelaufen: Den Fork auf GitHub gibt es noch nicht.
+Der Fork liegt unter [jlnzll/opencode](https://github.com/jlnzll/opencode). Bis zu einem Release ist der Workflow noch nicht durchgelaufen.
 
 ### Von Hand rebasen
 
