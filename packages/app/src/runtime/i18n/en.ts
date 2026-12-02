@@ -1589,6 +1589,21 @@ export const dict = {
   "project.delete.button": "Delete project",
   "project.delete.failed.title": "Failed to delete project",
   "project.delete.failed.busy": "A session in this project is still running. Stop it and try again.",
+  "settings.projects.mode.title": "Project mode",
+  "settings.projects.mode.description":
+    "What counts as a project when you open a folder. Sessions keep their project until you move them.",
+  "settings.projects.mode.env": "Set by the OPENCODE_PROJECT_MODE environment variable.",
+  "settings.projects.mode.git": "Repository",
+  "settings.projects.mode.directory": "Folder",
+  "settings.projects.migrate.title": "Move sessions",
+  "settings.projects.migrate.description":
+    "Give every session the project that its folder has in the current project mode.",
+  "settings.projects.migrate.button": "Move sessions",
+  "settings.projects.migrate.confirm.title": "Move sessions to the current project mode?",
+  "settings.projects.migrate.confirm.description":
+    "Each session moves to the project of the folder it was started in. No session is deleted, and you can move them back after switching the project mode again.",
+  "settings.projects.migrate.failed.title": "Failed to move sessions",
+  "settings.projects.migrate.failed.busy": "A session is still running. Stop it and try again.",
 
   "deepLink.open.title": "Open “{{name}}” as a project?",
   "deepLink.open.description": "A link asked OpenCode to open this folder.",

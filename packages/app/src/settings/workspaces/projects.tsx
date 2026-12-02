@@ -13,6 +13,7 @@ import { useDirectoryPicker } from "@/workspaces/selection/picker"
 import { addProjects } from "@/home/projects/add"
 import { SettingsSearchEmpty } from "../search-empty"
 import { SettingsSearchField } from "../search-field"
+import { ProjectModeSettings } from "./project-mode"
 import { SettingsProjectRow } from "./project-row"
 import "@/settings/search.css"
 import "@/settings/settings.css"
@@ -193,6 +194,9 @@ export const SettingsProjects: Component<{
             </Show>
           </div>
         </Show>
+        <div class="mt-6">
+          <ProjectModeSettings />
+        </div>
       </div>
     </>
   )

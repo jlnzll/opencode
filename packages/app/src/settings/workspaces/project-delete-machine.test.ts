@@ -14,8 +14,10 @@ const alpha: ProjectDeleteTarget = { server: "local", id: "project-a", directory
 
 const beta: ProjectDeleteTarget = { server: "local", id: "project-b", directory: "/work/beta", name: "Beta" }
 
+type Replayed = { state: ProjectDeleteState; effects: ProjectDeleteEffect[] }
+
 function replay(events: ProjectDeleteEvent[], state: ProjectDeleteState = createProjectDeleteState()) {
-  const initial: { state: ProjectDeleteState; effects: ProjectDeleteEffect[] } = { state, effects: [] }
+  const initial: Replayed = { state, effects: [] }
 
   return events.reduce((current, event) => {
     const next = transitionProjectDelete(current.state, event)
