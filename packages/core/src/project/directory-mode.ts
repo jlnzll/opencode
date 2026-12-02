@@ -24,6 +24,11 @@ export function owns(projectID: string) {
   return projectID.startsWith(prefix)
 }
 
+/** The six characters that name a Project's folders, taken after the prefix so directory-mode Projects stay apart. */
+export function short(projectID: string) {
+  return owns(projectID) ? projectID.slice(0, prefix.length + 6) : projectID.slice(0, 6)
+}
+
 /** One spelling per directory: separators and trailing ones normalized, and letter case folded on Windows. */
 export function key(directory: string, rules: PlatformPath = path) {
   const normalized = rules.normalize(directory)

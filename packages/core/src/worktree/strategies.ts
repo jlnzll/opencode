@@ -8,6 +8,7 @@ import { Worktree } from "@opencode/schema/worktree"
 import { AbsolutePath } from "../schema.js"
 import { Git } from "../git.js"
 import { Location } from "../location.js"
+import { DirectoryMode } from "../project/directory-mode.js"
 import { State } from "../state.js"
 import { WorktreeGit } from "./git.js"
 import { FSUtil } from "@opencode/util/fs-util"
@@ -48,7 +49,7 @@ const layer = Layer.effect(
     const state = State.create({
       name: "worktree",
       initial: () => ({
-        directory: AbsolutePath.make(path.join(global.data, "worktree", location.project.id.slice(0, 6))),
+        directory: AbsolutePath.make(path.join(global.data, "worktree", DirectoryMode.short(location.project.id))),
         strategies: new Map<Worktree.StrategyID, Strategy>([[git.id, git]]),
         selected: git.id,
       }),

@@ -20,6 +20,7 @@ import { WorktreeTable } from "./worktree/sql.js"
 import { canonical, DirectoryUnavailableError } from "./worktree/directory.js"
 import type { EffectDrizzleSqlite } from "./database/drizzle.js"
 import { ProjectTable } from "./project/sql.js"
+import { DirectoryMode } from "./project/directory-mode.js"
 import { AppProcess } from "@opencode/util/process"
 import { ChildProcess } from "effect/process"
 import { EnvironmentHost } from "./environment/host.js"
@@ -291,10 +292,13 @@ const layer = Layer.effect(
       const strategies = Array.from(settings.strategies.values()).toReversed()
       const discovered = new Map<AbsolutePath, StoredInput>()
       // Unowned rows are checkout/discovery roots. Managed children are enumerated by their backend.
-      const roots = new Set([
-        row.worktree,
-        ...checked.filter((item) => item.exists && !item.strategy).map((item) => item.directory),
-      ])
+      // A directory-mode Project lists only the checkouts made for it: its repository's other checkouts are
+      // Projects of their own.
+      const roots = new Set(
+        DirectoryMode.owns(input.projectID)
+          ? []
+          : [row.worktree, ...checked.filter((item) => item.exists && !item.strategy).map((item) => item.directory)],
+      )
       for (const directory of roots) {
         if (!(yield* fs.isDir(directory))) continue
         for (const strategy of strategies) {

@@ -536,7 +536,18 @@ const layer = Layer.effect(
         return yield* resolve(input, options)
       // The repository is still discovered, for its VCS root, but never persisted or announced as the owner.
       const found = yield* resolve(input, { ...options, persist: false })
-      const project = DirectoryMode.scope(found, AbsolutePath.make(yield* fs.resolve(input)))
+      const directory = AbsolutePath.make(yield* fs.resolve(input))
+      // A checkout that was created for a directory-mode Project stays that Project's.
+      const made = (yield* db
+        .select({ id: ProjectTable.id, canonical: ProjectTable.worktree })
+        .from(WorktreeTable)
+        .innerJoin(ProjectTable, eq(ProjectTable.id, WorktreeTable.project_id))
+        .where(and(eq(WorktreeTable.directory, directory), isNotNull(WorktreeTable.strategy)))
+        .all()
+        .pipe(Effect.orDie)).find((row) => DirectoryMode.owns(row.id))
+      const project = made
+        ? { id: made.id, directory: found.directory, canonical: made.canonical, vcs: found.vcs }
+        : DirectoryMode.scope(found, directory)
       if (options?.persist === false) return project
       yield* persist(project)
       // Worktree operations start from a known directory of the Project.

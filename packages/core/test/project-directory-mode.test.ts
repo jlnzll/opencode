@@ -27,6 +27,7 @@ import { SessionMessage } from "@opencode/core/session/message"
 import { SessionProjector } from "@opencode/core/session/projector"
 import { SessionTable } from "@opencode/core/session/sql"
 import { Snapshot } from "@opencode/core/snapshot"
+import { Worktree } from "@opencode/core/worktree"
 import { WorktreeTable } from "@opencode/core/worktree/sql"
 import { Money } from "@opencode/schema/money"
 import { LayerNode } from "@opencode/util/effect/layer-node"
@@ -56,6 +57,8 @@ const sessions = (mode?: DirectoryMode.Mode) =>
         SessionInbox.node,
         Session.node,
         ProjectMigrate.node,
+        Project.node,
+        Worktree.node,
         DirectoryMode.node,
         LocationServiceMap.node,
       ]),
@@ -103,6 +106,7 @@ describe("DirectoryMode.id", () => {
   ])("%s", (_, rules, left, right, same) => {
     expect(DirectoryMode.id(left, rules) === DirectoryMode.id(right, rules)).toBe(same)
     expect(DirectoryMode.owns(DirectoryMode.id(left, rules))).toBe(true)
+    expect(DirectoryMode.short(DirectoryMode.id(left, rules))).toHaveLength(10)
   })
 })
 
@@ -355,6 +359,32 @@ describe("Sessions in directory mode", () => {
         }).pipe(Effect.provide(LocationServiceMap.Service.get(created.location)))
       }),
     // Real Location/plugin startup and Git snapshots can exceed five seconds under CI load.
+    { timeout: 30_000 },
+  )
+
+  sessions("directory").live(
+    "keeps a checkout made for a directory project in that project and lists none it did not make",
+    () =>
+      Effect.gen(function* () {
+        const tmp = yield* tmpdirScoped()
+        const repo = yield* Effect.promise(() => repository(path.join(tmp.path, "repo")))
+        const linked = path.join(tmp.path, "linked")
+        yield* Effect.promise(() => $`git worktree add ${linked} -b linked`.cwd(repo.root).quiet())
+        const project = yield* Project.Service
+        const worktrees = yield* Worktree.Service
+        const owner = yield* project.resolve(abs(repo.root))
+
+        yield* worktrees.refresh({ projectID: owner.id })
+        expect(yield* worktrees.list({ projectID: owner.id })).toEqual([{ directory: abs(repo.root) }])
+
+        const created = yield* worktrees.create({ projectID: owner.id, name: "feature" })
+        const checkout = yield* project.resolve(created.directory)
+
+        expect(checkout).toMatchObject({ id: owner.id, directory: created.directory, canonical: abs(repo.root) })
+        // Only the checkout itself: a folder inside it, and a checkout made outside OpenCode, are opened as themselves.
+        expect((yield* project.resolve(abs(path.join(created.directory, "packages", "app")))).id).not.toBe(owner.id)
+        expect((yield* project.resolve(abs(linked))).id).toBe(DirectoryMode.id(linked))
+      }),
     { timeout: 30_000 },
   )
 
