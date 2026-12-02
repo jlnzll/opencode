@@ -24,7 +24,10 @@ $fork = @{
 }
 
 # The fork's background service keeps running after its window closes, and holds the database open.
-$running = Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($root) }
+# The app's main process does not name its profile on its command line, so it is found by its name.
+$running = Get-CimInstance Win32_Process | Where-Object {
+  $_.ProcessId -ne $PID -and ($_.Name -eq "OpenCode Dev.exe" -or ($_.CommandLine -and $_.CommandLine.Contains($root) -and $_.Name -ne "powershell.exe"))
+}
 if ($running -and -not $Stop) { throw "The fork or its background service is running. Run this again with -Stop to end them first." }
 $running | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 if ($running) { Start-Sleep -Seconds 2 }
