@@ -538,6 +538,19 @@ const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME
             project: Argument.String("project").pipe(Argument.withDescription("Project ID or directory")),
           },
         }),
+        Spec.make("mode", {
+          description:
+            "Show or set how directories find their project: git (the repository) or directory (the directory itself)",
+          params: {
+            mode: Argument.Literals("mode", ["git", "directory"]).pipe(
+              Argument.withDescription("Mode to switch to"),
+              Argument.optional,
+            ),
+          },
+        }),
+        Spec.make("migrate", {
+          description: "Move every session to the project its directory has in the current project mode",
+        }),
       ],
     }),
     Spec.make("service", {
